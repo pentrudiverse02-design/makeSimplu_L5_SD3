@@ -1,0 +1,51 @@
+.PHONY: uninstall instal 
+SHELL := bash
+ARCHITECTURE := $(shell uname -m)
+instal: pip_install pygubu_install qt_install rabbitmq_install
+uninstall: qt_uninstall pip_uninstall pygubu_uninstall
+
+pip_install:
+	sudo apt install python3-pip  && \
+	sudo apt --fix-broken install && \
+	python3 -m venv envMakeFile &&\
+	ls
+	
+pygubu_install: 
+	@source envMakeFile/bin/activate &&\
+	pip3 install pygubu &&\
+	if command -v pygubu-designer; then \
+		export PATH="${PATH}:${HOME}/.local/bin" >> ~/.bashrc &&\
+		. ~/.bashrc ;\
+	fi
+
+
+qt_install: vt_qt_install vf_qt_install ARCHITECTURE
+ifeq ($(ARCHITECTURE),x86_64)
+	vt_qt_install
+else
+	vf_qt_install
+endif
+
+vt_qt_install:
+	wget https://download.qt.io/official_releases/online_installers/qt-online-installer-linux-x64-online.run &&\
+	chmod a+x qt-online-installer-linux-x64-online.run &&\
+	./qt-online-installer-linux-x64-online.run
+
+vf_qt_install:
+	echo "instalam qt pentru ARM64" ;\
+	wget https://download.qt.io/official_releases/online_installers/qt-online-installer-linux-arm64-online.run &&\
+	chmod a+x qt-online-installer-linux-arm64-online.run &&\
+	./qt-online-installer-linux-arm64-online.run
+
+pip_uninstall:
+
+pygubu_uninstall:
+
+rabbitmq_install:
+	sudo apt install -y rabbitmq-server
+	sudo systemctl start rabbitmq-server.service
+	sudo rabbitmq-plugins enable rabbitmq_management
+	sudo rabbitmqctl add_user student student
+	sudo rabbitmqctl set_user_tags student administrator
+	sudo systemctl restart rabbitmq-server.service
+	sudo rabbitmqctl set_permissions -p / student ".*" ".*" ".*"
